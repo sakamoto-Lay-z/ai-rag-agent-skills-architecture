@@ -1,0 +1,1310 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>企业级 AI 助手架构图 · Effective HTML</title>
+<script>
+  (function () {
+    const saved = localStorage.getItem("ai-arch-theme");
+    const dark = saved ? saved === "dark" : true;
+    document.documentElement.classList.toggle("dark", dark);
+  })();
+</script>
+<style>
+  :root {
+    --bg: #f8f7f2;
+    --surface: #ffffff;
+    --surface-2: #f0eee6;
+    --ink: #171717;
+    --body: #3e3e3a;
+    --muted: #77766f;
+    --line: #d2cec2;
+    --line-soft: #e9e5d9;
+    --blue: #426f95;
+    --blue-soft: rgba(66, 111, 149, .13);
+    --green: #5e7f55;
+    --green-soft: rgba(94, 127, 85, .15);
+    --gold: #b9872e;
+    --gold-soft: rgba(185, 135, 46, .16);
+    --red: #bd5b4d;
+    --red-soft: rgba(189, 91, 77, .15);
+    --violet: #7864a9;
+    --violet-soft: rgba(120, 100, 169, .15);
+    --cyan: #4d8f91;
+    --cyan-soft: rgba(77, 143, 145, .15);
+    --shadow: rgba(16, 16, 12, .12);
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans SC", "PingFang SC", Arial, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --serif: ui-serif, Georgia, "Times New Roman", "Songti SC", serif;
+  }
+
+  html.dark {
+    --bg: #11110f;
+    --surface: #1d1d1a;
+    --surface-2: #292824;
+    --ink: #fbf7ec;
+    --body: #d9d4c8;
+    --muted: #a49f94;
+    --line: #403d36;
+    --line-soft: #2e2b27;
+    --blue: #7ea8ca;
+    --blue-soft: rgba(126, 168, 202, .17);
+    --green: #9ebb8b;
+    --green-soft: rgba(158, 187, 139, .17);
+    --gold: #d7ad64;
+    --gold-soft: rgba(215, 173, 100, .18);
+    --red: #e28d82;
+    --red-soft: rgba(226, 141, 130, .18);
+    --violet: #afa2e1;
+    --violet-soft: rgba(175, 162, 225, .18);
+    --cyan: #88c8c8;
+    --cyan-soft: rgba(136, 200, 200, .17);
+    --shadow: rgba(0, 0, 0, .34);
+  }
+
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    overflow: hidden;
+    color: var(--body);
+    background: var(--bg);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app {
+    height: 100vh;
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .bar {
+    min-height: 70px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 18px;
+    border-bottom: 1px solid var(--line-soft);
+    background: color-mix(in srgb, var(--bg) 86%, var(--surface));
+  }
+
+  .brand { min-width: 300px; }
+  .brand h1 {
+    margin: 0;
+    color: var(--ink);
+    font-family: var(--serif);
+    font-size: 22px;
+    line-height: 1.15;
+    letter-spacing: 0;
+  }
+  .brand .sub {
+    margin-top: 5px;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+  }
+
+  .chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 7px;
+    align-items: center;
+    min-width: 0;
+  }
+
+  .chip, .theme {
+    min-height: 30px;
+    padding: 6px 11px;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    cursor: pointer;
+  }
+  .chip:hover, .theme:hover { color: var(--ink); border-color: var(--muted); }
+  .chip.on { color: var(--bg); background: var(--ink); border-color: var(--ink); }
+  .spacer { flex: 1; }
+  .theme { border-radius: 7px; }
+
+  .main { min-height: 0; position: relative; }
+  .stage {
+    position: relative;
+    height: 100%;
+    overflow: auto;
+    background:
+      radial-gradient(circle at 24px 24px, color-mix(in srgb, var(--line) 36%, transparent) 1px, transparent 1.5px) 0 0 / 36px 36px,
+      var(--bg);
+  }
+  .stage svg {
+    display: block;
+    width: max(2200px, 100%);
+    height: max(1520px, 100%);
+    min-height: 1520px;
+  }
+
+  .zone rect {
+    fill: color-mix(in srgb, var(--surface) 58%, transparent);
+    stroke: var(--line);
+    stroke-width: 1;
+    rx: 18;
+  }
+  .zone .zt {
+    fill: var(--muted);
+    font-family: var(--mono);
+    font-size: 13px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .zone .zs {
+    fill: var(--muted);
+    font-family: var(--mono);
+    font-size: 11px;
+    opacity: .78;
+  }
+
+  .section-label rect {
+    fill: var(--bg);
+    stroke: var(--line);
+    stroke-width: 1;
+    rx: 8;
+  }
+  .section-label text {
+    fill: var(--ink);
+    font-size: 15px;
+    font-weight: 800;
+  }
+  .section-divider {
+    stroke: var(--muted);
+    stroke-width: 1.7;
+    stroke-dasharray: 10 8;
+    opacity: .66;
+  }
+
+  .node { cursor: pointer; transition: opacity .18s ease; }
+  .node rect, .node path.node-shape {
+    fill: var(--surface);
+    stroke: var(--line);
+    stroke-width: 1.5;
+    transition: stroke .16s ease, fill .16s ease, filter .16s ease;
+  }
+  .node:hover rect, .node:hover path.node-shape,
+  .node.sel rect, .node.sel path.node-shape {
+    stroke: var(--red);
+    stroke-width: 2.4;
+    filter: drop-shadow(0 8px 18px var(--shadow));
+  }
+  .node.offline rect { fill: var(--green-soft); stroke: var(--green); }
+  .node.route rect, .node.route path.node-shape { fill: var(--gold-soft); stroke: var(--gold); }
+  .node.agent rect { fill: var(--violet-soft); stroke: var(--violet); }
+  .node.rag rect { fill: var(--blue-soft); stroke: var(--blue); }
+  .node.tool rect { fill: var(--cyan-soft); stroke: var(--cyan); }
+  .node.workflow rect { fill: var(--violet-soft); stroke: var(--violet); }
+  .node.plan rect { fill: var(--red-soft); stroke: var(--red); }
+  .node.issue rect { fill: color-mix(in srgb, var(--red-soft) 70%, var(--surface)); stroke: var(--red); }
+  .node.term rect { fill: color-mix(in srgb, var(--surface) 92%, transparent); stroke: var(--line); }
+  .node.output rect { fill: var(--surface-2); stroke: var(--line); }
+
+  .nt { fill: var(--ink); font-size: 14px; font-weight: 800; pointer-events: none; }
+  .nm { fill: var(--muted); font-family: var(--mono); font-size: 10.5px; pointer-events: none; }
+  .nk {
+    fill: var(--red);
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: .09em;
+    text-transform: uppercase;
+    pointer-events: none;
+  }
+
+  .edge {
+    fill: none;
+    stroke: var(--muted);
+    stroke-width: 1.6;
+    marker-end: url(#arrow-muted);
+    transition: opacity .2s ease, stroke .2s ease;
+  }
+  .edge.weak { opacity: .6; }
+  .edge.red { stroke: var(--red); marker-end: url(#arrow-red); }
+  .edge.dash { stroke-dasharray: 6 5; }
+  .elabel {
+    fill: var(--muted);
+    font-family: var(--mono);
+    font-size: 10px;
+    transition: opacity .2s ease, fill .2s ease;
+  }
+  .elabel.issue-label { fill: var(--red); font-weight: 800; }
+
+  .note { transition: opacity .18s ease; }
+  .note rect {
+    fill: color-mix(in srgb, var(--surface) 86%, transparent);
+    stroke: var(--line);
+    stroke-width: 1.2;
+    rx: 8;
+  }
+  .note.red rect {
+    fill: color-mix(in srgb, var(--red-soft) 52%, var(--surface));
+    stroke: var(--red);
+    stroke-width: 1.5;
+  }
+  .note .bt {
+    fill: var(--ink);
+    font-size: 13px;
+    font-weight: 800;
+  }
+  .note.red .bt { fill: var(--red); }
+  .note .bi {
+    fill: var(--body);
+    font-family: var(--mono);
+    font-size: 10px;
+  }
+  .note .br {
+    fill: var(--red);
+    font-family: var(--sans);
+    font-size: 11px;
+    font-weight: 800;
+  }
+
+  .judge-tag { transition: opacity .18s ease; }
+  .judge-tag rect {
+    fill: color-mix(in srgb, var(--red-soft) 42%, var(--surface));
+    stroke: var(--red);
+    stroke-width: 1.2;
+    rx: 7;
+  }
+  .judge-tag text {
+    fill: var(--red);
+    font-size: 12px;
+    font-weight: 800;
+  }
+
+  .stage.flowing .edge { opacity: .12; }
+  .stage.flowing .elabel { opacity: .12; }
+  .stage.flowing .node { opacity: .24; }
+  .stage.flowing .note { opacity: .14; }
+  .stage.flowing .judge-tag { opacity: .14; }
+  .stage.flowing .zone { opacity: .58; }
+  .stage.flowing .edge.lit {
+    opacity: 1;
+    stroke: var(--red);
+    marker-end: url(#arrow-red);
+    stroke-width: 2.25;
+  }
+  .stage.flowing .node.lit,
+  .stage.flowing .note.lit,
+  .stage.flowing .judge-tag.lit { opacity: 1; }
+  .stage.flowing .node.lit rect,
+  .stage.flowing .node.lit path.node-shape { stroke: var(--red); }
+  .stage.flowing .elabel.lit { opacity: 1; fill: var(--red); }
+
+  .drawer-mask {
+    position: fixed;
+    inset: 0;
+    z-index: 18;
+    background: rgba(0, 0, 0, .38);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .18s ease;
+  }
+  .drawer-mask.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .drawer {
+    position: fixed;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 20;
+    width: min(720px, 92vw);
+    border-left: 1px solid var(--line-soft);
+    background: var(--surface);
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    box-shadow: -22px 0 54px var(--shadow);
+    pointer-events: none;
+    transform: translateX(100%);
+    transition: transform .22s ease;
+  }
+  .drawer.open { pointer-events: auto; transform: translateX(0); }
+  .panel-head { position: relative; padding: 20px 24px 16px; border-bottom: 1px solid var(--line-soft); }
+  .panel-close {
+    position: absolute;
+    top: 16px;
+    right: 18px;
+    width: 28px;
+    height: 28px;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 18px;
+    line-height: 1;
+  }
+  .eyebrow {
+    margin-bottom: 6px;
+    color: var(--red);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .12em;
+    text-transform: uppercase;
+  }
+  .panel-head h2 { margin: 0; color: var(--ink); font-size: 19px; line-height: 1.3; }
+  .panel-head p { margin: 8px 0 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+  .detail { min-height: 0; overflow: auto; padding: 18px 24px 24px; }
+  .detail h3 { margin: 16px 0 8px; color: var(--ink); font-size: 14px; }
+  .detail h3:first-child { margin-top: 0; }
+  .detail ul { margin: 0; padding-left: 18px; }
+  .detail li { margin: 6px 0; font-size: 13px; line-height: 1.55; }
+
+  .drawer-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 12px 24px;
+    border-top: 1px solid var(--line-soft);
+    color: var(--muted);
+    font-size: 12px;
+  }
+  .drawer-foot code {
+    color: var(--ink);
+    font-family: var(--mono);
+    font-size: 11px;
+  }
+
+  .detail-table-wrap {
+    border: 1px solid var(--line-soft);
+    border-radius: 8px;
+    overflow: hidden;
+    background: color-mix(in srgb, var(--surface) 92%, var(--bg));
+  }
+  .detail-table,
+  .child-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+  }
+  .detail-table th {
+    padding: 10px 12px;
+    color: var(--muted);
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--line-soft);
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 700;
+    text-align: left;
+  }
+  .detail-table td {
+    padding: 12px;
+    border-bottom: 1px solid var(--line-soft);
+    vertical-align: top;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+  .detail-table tr:last-child td { border-bottom: 0; }
+  .parent-row td:first-child { width: 34%; color: var(--ink); font-weight: 800; }
+  .parent-label {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .expand-btn {
+    width: 22px;
+    height: 22px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: transparent;
+    color: var(--muted);
+    cursor: pointer;
+    font-size: 12px;
+    line-height: 1;
+    transition: transform .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .expand-btn:hover { color: var(--ink); border-color: var(--muted); }
+  .parent-row.collapsed .expand-btn { transform: rotate(-90deg); }
+  .row-kind {
+    display: inline-block;
+    margin-top: 6px;
+    color: var(--red);
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+  }
+  .child-cell {
+    padding: 0 12px 14px 46px !important;
+    background: color-mix(in srgb, var(--surface-2) 28%, transparent);
+  }
+  .child-table {
+    border: 1px solid var(--line-soft);
+    border-radius: 7px;
+    overflow: hidden;
+  }
+  .child-table th,
+  .child-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--line-soft);
+    font-size: 12px;
+  }
+  .child-table th {
+    width: 126px;
+    color: var(--red);
+    background: color-mix(in srgb, var(--red-soft) 24%, var(--surface));
+    font-family: var(--mono);
+    font-weight: 800;
+    text-align: left;
+  }
+  .child-table tr:last-child th,
+  .child-table tr:last-child td { border-bottom: 0; }
+  .child-list {
+    margin: 0;
+    padding-left: 16px;
+  }
+  .child-list li {
+    margin: 3px 0;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+  .mini-muted { color: var(--muted); }
+  .empty-detail {
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 16px;
+    color: var(--muted);
+    font-size: 13px;
+    line-height: 1.7;
+  }
+
+  @media (max-width: 980px) {
+    body { overflow: auto; }
+    .app { height: auto; min-height: 100vh; }
+    .bar { align-items: flex-start; }
+    .stage { height: 72vh; }
+    .drawer {
+      top: auto;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      width: 100%;
+      max-height: 76vh;
+      border-left: 0;
+      border-top: 1px solid var(--line-soft);
+      transform: translateY(100%);
+    }
+    .drawer.open { transform: translateY(0); }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="bar">
+    <div class="brand">
+      <h1>企业级 AI 助手架构图</h1>
+      <div class="sub">offline kb · router · rag · tool · workflow · plan · fallback</div>
+    </div>
+    <nav class="chips" id="chips" aria-label="流程切换">
+      <button class="chip on" data-flow="all">总览</button>
+      <button class="chip" data-flow="offline">1 离线知识库</button>
+      <button class="chip" data-flow="route">2 路由前</button>
+      <button class="chip" data-flow="agent">Agent 能力层</button>
+      <button class="chip" data-flow="rag">A RAG</button>
+      <button class="chip" data-flow="tool">B 工具调用</button>
+      <button class="chip" data-flow="workflow">C Workflow</button>
+      <button class="chip" data-flow="plan">D Plan</button>
+      <button class="chip" data-flow="fallback">7 生成/兜底</button>
+    </nav>
+    <div class="spacer"></div>
+    <button class="theme" id="themeToggle">Theme</button>
+  </header>
+
+  <main class="main">
+    <section class="stage" id="stage">
+      <svg viewBox="0 0 2200 1520" preserveAspectRatio="xMidYMid meet" role="img" aria-label="企业级 AI 助手全链路架构图">
+        <defs>
+          <marker id="arrow-muted" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" style="fill: var(--muted)"></path>
+          </marker>
+          <marker id="arrow-red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+            <path d="M0,0 L10,5 L0,10 z" style="fill: var(--red)"></path>
+          </marker>
+        </defs>
+
+        <g class="zone" id="zone-offline">
+          <rect x="38" y="78" width="2124" height="212"></rect>
+          <text class="zt" x="58" y="107">1 · 离线知识库构建</text>
+          <text class="zs" x="58" y="270">从上传到入库：来源案例、解析意义、分类、分块、标签、结构化抽取、索引与评测</text>
+        </g>
+        <g class="zone" id="zone-route">
+          <rect x="38" y="370" width="2124" height="188"></rect>
+          <text class="zt" x="58" y="359">2 · 路由前</text>
+          <text class="zs" x="58" y="538">说明、意图体系、槽位、任务类型判断、置信度阈值与下一跳决策</text>
+        </g>
+        <g class="zone" id="zone-exec">
+          <rect x="38" y="590" width="2124" height="548"></rect>
+          <text class="zt" x="58" y="553">A/B/C/D · Agent 执行路径</text>
+          <text class="zs" x="58" y="618">RAG 知识查找、单一工具调用、标准 workflow、Plan 自主规划、工具箱、英文解释</text>
+        </g>
+        <g class="zone" id="zone-output">
+          <rect x="38" y="1220" width="2124" height="220"></rect>
+          <text class="zt" x="58" y="1249">7 · 生成、后处理、兜底</text>
+          <text class="zs" x="58" y="1418">统一生成、表达形式、事实/权限/风险检查、降级、转人工、Bad Case 回流</text>
+        </g>
+
+        <line class="section-divider" x1="18" y1="330" x2="2180" y2="330"></line>
+        <g class="section-label"><rect x="62" y="42" width="116" height="30"></rect><text x="80" y="63">离线端</text></g>
+        <g class="section-label"><rect x="62" y="336" width="116" height="30"></rect><text x="80" y="357">在线端</text></g>
+
+        <g id="n-memory-system" class="node agent" data-id="memorySystem">
+          <rect x="650" y="331" width="620" height="30" rx="8"></rect>
+          <text class="nt" x="960" y="350" text-anchor="middle">全局 Memory 系统：会话历史 / 长短偏好，贯穿全节点</text>
+        </g>
+
+        <!-- offline edges -->
+        <path id="e-upload-parse" class="edge" d="M215,160 L268,160"></path>
+        <path id="e-parse-classify" class="edge" d="M415,160 L468,160"></path>
+        <path id="e-classify-extract" class="edge" d="M615,160 L668,160"></path>
+        <path id="e-extract-chunk" class="edge" d="M815,160 L868,160"></path>
+        <path id="e-chunk-index" class="edge" d="M1015,160 L1068,160"></path>
+        <path id="e-index-quality" class="edge" d="M1215,160 L1268,160"></path>
+        <path id="e-quality-store" class="edge" d="M1415,160 L1468,160"></path>
+        <path id="e-store-query" class="edge dash weak" d="M1534,204 L1534,330 L143,330 L143,386"></path>
+
+        <!-- route edges -->
+        <path id="e-query-context" class="edge" d="M215,418 L275,418"></path>
+        <path id="e-context-intent" class="edge" d="M440,418 L500,418"></path>
+        <path id="e-intent-gate" class="edge" d="M665,418 L725,418"></path>
+        <path id="e-gate-hub" class="edge" d="M860,418 L925,418"></path>
+        <path id="e-hub-agent" class="edge" d="M1127,418 L1185,418"></path>
+        <path id="e-gate-clarify" class="edge dash red" d="M795,466 L795,560 L68,560 L68,1000"></path>
+
+        <!-- execution branch edges -->
+        <path id="e-hub-rag" class="edge" d="M1225,456 L1225,570 L200,570 L200,620"></path>
+        <path id="e-hub-tool" class="edge" d="M1265,456 L1265,578 L555,578 L555,620"></path>
+        <path id="e-hub-workflow" class="edge" d="M1305,456 L1305,578 L925,578 L925,620"></path>
+        <path id="e-hub-plan" class="edge" d="M1345,456 L1345,570 L1285,570 L1285,620"></path>
+        <path id="e-agent-memory" class="edge dash weak" d="M1387,430 L1513,430 L1513,782"></path>
+        <path id="e-agent-toolregistry" class="edge dash weak" d="M1387,446 L1513,446 L1513,866"></path>
+
+        <!-- RAG path -->
+        <path id="e-rag-cache" class="edge" d="M200,692 L200,730"></path>
+        <path id="e-rag-rewrite" class="edge" d="M200,802 L200,836"></path>
+        <path id="e-rag-hybrid" class="edge" d="M200,908 L200,945 L420,945 L420,1218 L515,1218 L515,1274"></path>
+        <path id="e-rag-issue" class="edge dash red" d="M254,905 C254,930 242,930 242,960"></path>
+
+        <!-- Tool path -->
+        <path id="e-tool-slot" class="edge" d="M555,692 L555,730"></path>
+        <path id="e-tool-api" class="edge" d="M555,802 L555,836"></path>
+        <path id="e-tool-result" class="edge" d="M555,908 L555,945 L780,945 L780,1218 L535,1218 L535,1274"></path>
+        <path id="e-tool-issue" class="edge dash red" d="M608,905 C608,930 610,930 610,960"></path>
+
+        <!-- Workflow path -->
+        <path id="e-workflow-steps" class="edge" d="M925,692 L925,730"></path>
+        <path id="e-workflow-tools" class="edge" d="M925,802 L925,836"></path>
+        <path id="e-workflow-output" class="edge" d="M925,908 L925,945 L1140,945 L1140,1218 L600,1218 L600,1274"></path>
+        <path id="e-workflow-issue" class="edge dash red" d="M980,905 C980,930 978,930 978,960"></path>
+
+        <!-- Plan path -->
+        <path id="e-plan-planner" class="edge" d="M1285,692 L1285,730"></path>
+        <path id="e-plan-taskchain" class="edge" d="M1285,802 L1285,836"></path>
+        <path id="e-plan-exec" class="edge" d="M1285,908 L1285,945 L1560,945 L1560,1218 L620,1218 L620,1274"></path>
+        <path id="e-plan-issue" class="edge dash red" d="M1338,905 C1338,930 1368,930 1368,960"></path>
+        <path id="e-taskchain-side" class="edge dash weak" d="M1387,872 L1418,872 L1418,686 L1438,686"></path>
+
+        <!-- output edges -->
+        <path id="e-generate-check" class="edge" d="M610,1309 L690,1309"></path>
+        <path id="e-check-ui" class="edge" d="M860,1309 L940,1309"></path>
+        <path id="e-check-fallback" class="edge dash red" d="M785,1346 L785,1388 L178,1388 L178,1346"></path>
+        <path id="e-ui-log" class="edge" d="M1110,1309 L1190,1309"></path>
+        <path id="e-log-offline" class="edge dash weak" d="M1380,1310 L1380,1378 L2150,1378 L2150,300 L1600,300 L1600,204"></path>
+        <path id="e-agent-term" class="edge dash weak" d="M1387,408 L1420,408"></path>
+        <path id="e-rag-term" class="edge dash weak" d="M302,626 L330,626"></path>
+        <path id="e-skill-term" class="edge dash weak" d="M1027,626 L1056,626"></path>
+        <path id="e-mcp-term" class="edge dash weak" d="M1387,430 L1420,506"></path>
+        <path id="e-cli-term" class="edge dash weak" d="M657,842 L690,842"></path>
+
+        <text class="elabel" x="226" y="149">上传到入库</text>
+        <text class="elabel" x="1525" y="322">发布给在线</text>
+        <text class="elabel" x="360" y="404">上下文+记忆</text>
+        <text class="elabel" x="680" y="404">阈值判断</text>
+        <text class="elabel" x="150" y="1192">是: 证据足够 -> 统一生成</text>
+        <text class="elabel" x="492" y="1192">是: 参数齐全 -> 统一生成</text>
+        <text class="elabel" x="842" y="1192">是: 步骤完成 -> 统一生成</text>
+        <text class="elabel" x="1198" y="1192">是: 任务收敛 -> 统一生成</text>
+        <text class="elabel issue-label" data-e="e-rag-issue" x="116" y="956">否: 无召回/低相关/证据冲突</text>
+        <text class="elabel issue-label" data-e="e-tool-issue" x="484" y="956">否: 缺槽位/参数非法/接口超时</text>
+        <text class="elabel issue-label" data-e="e-workflow-issue" x="856" y="956">否: 步骤失败/关键节点缺失</text>
+        <text class="elabel issue-label" data-e="e-plan-issue" x="1238" y="956">否: 任务过大/循环超限/工具冲突</text>
+
+        <!-- Judgement tags -->
+        <g class="judge-tag" data-judge="sourceCheck"><rect x="220" y="238" width="150" height="28"></rect><text x="232" y="257">判断: 格式/权限/大小</text></g>
+        <g class="judge-tag" data-judge="parseCheck"><rect x="400" y="238" width="150" height="28"></rect><text x="412" y="257">判断: OCR/ASR质量</text></g>
+        <g class="judge-tag" data-judge="classCheck"><rect x="580" y="238" width="178" height="28"></rect><text x="592" y="257">分类: RAG/SQL/规则/工具</text></g>
+        <g class="judge-tag" data-judge="evalCheck"><rect x="1276" y="238" width="150" height="28"></rect><text x="1288" y="257">评测通过: 发布在线</text></g>
+        <g class="judge-tag" data-judge="cacheCheck"><rect x="72" y="492" width="178" height="28"></rect><text x="84" y="511">精准缓存命中: 直接答</text></g>
+        <g class="judge-tag" data-judge="confidenceCheck"><rect x="742" y="500" width="158" height="28"></rect><text x="754" y="519">低置信: 追问/兜底</text></g>
+        <g class="judge-tag" data-judge="ragRouteCheck"><rect x="150" y="565" width="116" height="28"></rect><text x="162" y="584">知识问答路径</text></g>
+        <g class="judge-tag" data-judge="toolRouteCheck"><rect x="570" y="565" width="132" height="28"></rect><text x="582" y="584">单工具调用路径</text></g>
+        <g class="judge-tag" data-judge="workflowRouteCheck"><rect x="912" y="565" width="142" height="28"></rect><text x="924" y="584">标准多步骤路径</text></g>
+        <g class="judge-tag" data-judge="planRouteCheck"><rect x="1230" y="565" width="150" height="28"></rect><text x="1242" y="584">复杂开放任务路径</text></g>
+        <g class="judge-tag" data-judge="outputCheck"><rect x="690" y="1220" width="192" height="28"></rect><text x="702" y="1239">检查: 引用/权限/风险/格式</text></g>
+
+        <!-- Offline nodes -->
+        <g id="n-upload" class="node offline" data-id="upload"><rect x="68" y="132" width="150" height="72" rx="12"></rect><text class="nk" x="86" y="154">source</text><text class="nt" x="86" y="176">内容上传</text><text class="nm" x="86" y="194">PDF/PPT/音频/API</text></g>
+        <g id="n-parse" class="node offline" data-id="parse"><rect x="268" y="132" width="150" height="72" rx="12"></rect><text class="nk" x="286" y="154">parser</text><text class="nt" x="286" y="176">文档解析</text><text class="nm" x="286" y="194">OCR/ASR/Layout</text></g>
+        <g id="n-classify" class="node offline" data-id="classify"><rect x="468" y="132" width="150" height="72" rx="12"></rect><text class="nk" x="486" y="154">taxonomy</text><text class="nt" x="486" y="176">知识分类</text><text class="nm" x="486" y="194">FAQ/SOP/规则/工具</text></g>
+        <g id="n-extract" class="node offline" data-id="extract"><rect x="668" y="132" width="150" height="72" rx="12"></rect><text class="nk" x="686" y="154">extract</text><text class="nt" x="686" y="176">结构化抽取</text><text class="nm" x="686" y="194">实体/字段/表格</text></g>
+        <g id="n-chunk" class="node offline" data-id="chunk"><rect x="868" y="132" width="150" height="72" rx="12"></rect><text class="nk" x="886" y="154">chunk + tag</text><text class="nt" x="886" y="176">分块与标签</text><text class="nm" x="886" y="194">标题/段落/表格</text></g>
+        <g id="n-index" class="node offline" data-id="index"><rect x="1068" y="132" width="150" height="72" rx="12"></rect><text class="nk" x="1086" y="154">index</text><text class="nt" x="1086" y="176">向量与索引</text><text class="nm" x="1086" y="194">Embedding/BM25</text></g>
+        <g id="n-quality" class="node offline" data-id="quality"><rect x="1268" y="132" width="150" height="72" rx="12"></rect><text class="nk" x="1286" y="154">eval</text><text class="nt" x="1286" y="176">离线评测</text><text class="nm" x="1286" y="194">Recall@K/引用</text></g>
+        <g id="n-store" class="node offline" data-id="store"><rect x="1468" y="132" width="132" height="72" rx="12"></rect><text class="nk" x="1486" y="154">stores</text><text class="nt" x="1486" y="176">知识库入库</text><text class="nm" x="1486" y="194">Vector/SQL/Rules</text></g>
+
+        <!-- Route nodes -->
+        <g id="n-query" class="node route" data-id="query"><rect x="68" y="386" width="150" height="72" rx="12"></rect><text class="nk" x="86" y="408">input</text><text class="nt" x="86" y="430">用户 Query</text><text class="nm" x="86" y="448">文本/语音/图片</text></g>
+        <g id="n-context" class="node route" data-id="context"><rect x="275" y="386" width="168" height="72" rx="12"></rect><text class="nk" x="293" y="408">context</text><text class="nt" x="293" y="430">上下文读取</text><text class="nm" x="293" y="448">身份/权限/Memory</text></g>
+        <g id="n-intent" class="node route" data-id="intent"><rect x="500" y="386" width="168" height="72" rx="12"></rect><text class="nk" x="518" y="408">intent</text><text class="nt" x="518" y="430">意图+槽位识别</text><text class="nm" x="518" y="448">规则+Embedding+LLM</text></g>
+        <g id="n-gate" class="node route" data-id="gate"><path class="node-shape" d="M795 374 L872 422 L795 470 L718 422 Z"></path><text class="nk" x="756" y="406">confidence</text><text class="nt" x="748" y="428">置信度?</text><text class="nm" x="742" y="448">high/mid/low</text></g>
+        <g id="n-hub" class="node route" data-id="hub"><rect x="925" y="386" width="202" height="72" rx="12"></rect><text class="nk" x="943" y="408">router</text><text class="nt" x="943" y="430">执行路径路由</text><text class="nm" x="943" y="448">A/B/C/D/安全兜底</text></g>
+        <g id="n-agent-core" class="node agent" data-id="agentCore"><rect x="1185" y="386" width="202" height="72" rx="12"></rect><text class="nk" x="1203" y="408">agent core</text><text class="nt" x="1203" y="430">Agent 中枢</text><text class="nm" x="1203" y="448">Plan/Act/Observe</text></g>
+
+        <!-- Branch A -->
+        <g id="n-rag-entry" class="node rag" data-id="ragEntry"><rect x="100" y="620" width="202" height="72" rx="12"></rect><text class="nk" x="118" y="642">A · rag</text><text class="nt" x="118" y="664">三层问答策略</text><text class="nm" x="118" y="682">FAQ → RAG → Multi-hop</text></g>
+        <g id="n-rag-cache" class="node rag" data-id="ragCache"><rect x="100" y="730" width="202" height="72" rx="12"></rect><text class="nk" x="118" y="752">query rewrite</text><text class="nt" x="118" y="774">改写与分解</text><text class="nm" x="118" y="792">Rewrite/Decompose</text></g>
+        <g id="n-rag-hybrid" class="node rag" data-id="ragHybrid"><rect x="100" y="836" width="202" height="72" rx="12"></rect><text class="nk" x="118" y="858">retrieval</text><text class="nt" x="118" y="880">混合检索+重排</text><text class="nm" x="118" y="898">Vector/BM25/Rerank</text></g>
+
+        <!-- Branch B -->
+        <g id="n-tool-entry" class="node tool" data-id="toolEntry"><rect x="455" y="620" width="202" height="72" rx="12"></rect><text class="nk" x="473" y="642">B · tool</text><text class="nt" x="473" y="664">高频工具意图</text><text class="nm" x="473" y="682">查房源/查小区行情</text></g>
+        <g id="n-tool-slot" class="node tool" data-id="toolSlot"><rect x="455" y="730" width="202" height="72" rx="12"></rect><text class="nk" x="473" y="752">slot loop</text><text class="nt" x="473" y="774">多轮槽位提取</text><text class="nm" x="473" y="792">预算/区域/户型/时间</text></g>
+        <g id="n-tool-api" class="node tool" data-id="toolApi"><rect x="455" y="836" width="202" height="72" rx="12"></rect><text class="nk" x="473" y="858">function call</text><text class="nt" x="473" y="880">构造 API 调用</text><text class="nm" x="473" y="898">JSON Schema + 工具</text></g>
+
+        <!-- Branch C -->
+        <g id="n-workflow-entry" class="node workflow" data-id="workflowEntry"><rect x="825" y="620" width="202" height="72" rx="12"></rect><text class="nk" x="843" y="642">C · workflow</text><text class="nt" x="843" y="664">标准化路径</text><text class="nm" x="843" y="682">房源对比/投研简报</text></g>
+        <g id="n-workflow-steps" class="node workflow" data-id="workflowSteps"><rect x="825" y="730" width="202" height="72" rx="12"></rect><text class="nk" x="843" y="752">step engine</text><text class="nt" x="843" y="774">步骤编排执行</text><text class="nm" x="843" y="792">DAG/状态机/幂等</text></g>
+        <g id="n-workflow-tools" class="node workflow" data-id="workflowTools"><rect x="825" y="836" width="202" height="72" rx="12"></rect><text class="nk" x="843" y="858">per-step tools</text><text class="nt" x="843" y="880">节点技术实现</text><text class="nm" x="843" y="898">RAG/API/计算/模板</text></g>
+
+        <!-- Branch D -->
+        <g id="n-plan-entry" class="node plan" data-id="planEntry"><rect x="1185" y="620" width="202" height="72" rx="12"></rect><text class="nk" x="1203" y="642">D · plan</text><text class="nt" x="1203" y="664">复杂意图进入</text><text class="nm" x="1203" y="682">学区+通勤+预算</text></g>
+        <g id="n-plan-planner" class="node plan" data-id="planner"><rect x="1185" y="730" width="202" height="72" rx="12"></rect><text class="nk" x="1203" y="752">planner</text><text class="nt" x="1203" y="774">自主规划任务</text><text class="nm" x="1203" y="792">Plan/Step/Depends</text></g>
+        <g id="n-plan-taskchain" class="node plan" data-id="taskchain"><rect x="1185" y="836" width="202" height="72" rx="12"></rect><text class="nk" x="1203" y="858">taskchain</text><text class="nt" x="1203" y="880">执行与观察循环</text><text class="nm" x="1203" y="898">Tool → Observation</text></g>
+        <g id="n-taskchain-side" class="node plan" data-id="taskchainSide"><rect x="1438" y="620" width="150" height="132" rx="12"></rect><text class="nk" x="1456" y="642">side chain</text><text class="nt" x="1456" y="664">TaskChain</text><text class="nm" x="1456" y="686">1 查候选</text><text class="nm" x="1456" y="706">2 学区评估</text><text class="nm" x="1456" y="726">3 通勤评估</text></g>
+        <g id="n-memory" class="node agent" data-id="memory"><rect x="1438" y="782" width="150" height="58" rx="12"></rect><text class="nk" x="1456" y="804">memory</text><text class="nt" x="1456" y="826">记忆管理</text></g>
+        <g id="n-tool-registry" class="node agent" data-id="toolRegistry"><rect x="1438" y="866" width="150" height="58" rx="12"></rect><text class="nk" x="1456" y="888">tool registry</text><text class="nt" x="1456" y="910">工具注册表</text></g>
+
+        <!-- Scenario judgement and fallback lane -->
+        <g id="n-rag-issue" class="node issue" data-id="ragIssue"><rect x="78" y="960" width="322" height="48" rx="8"></rect><text class="nt" x="96" y="980">RAG 兜底: 改写/放宽过滤/查原文/人工</text><text class="nm" x="96" y="998">原因: 知识证据不足，不能确定性生成</text></g>
+        <g id="n-tool-issue" class="node issue" data-id="toolIssue"><rect x="438" y="960" width="322" height="48" rx="8"></rect><text class="nt" x="456" y="980">工具兜底: 追问/默认值/重试/只读</text><text class="nm" x="456" y="998">原因: API 需要完整参数和稳定返回</text></g>
+        <g id="n-workflow-issue" class="node issue" data-id="workflowIssue"><rect x="798" y="960" width="322" height="48" rx="8"></rect><text class="nt" x="816" y="980">Workflow 兜底: 重试/暂停/回到补槽</text><text class="nm" x="816" y="998">原因: 固定流程关键节点不能跳步</text></g>
+        <g id="n-plan-issue" class="node issue" data-id="planIssue"><rect x="1158" y="960" width="390" height="48" rx="8"></rect><text class="nt" x="1176" y="980">Plan 兜底: 缩小目标/拆任务/停止并总结</text><text class="nm" x="1176" y="998">原因: Agent 自主循环必须限制步数和风险</text></g>
+
+        <g class="note red" data-note="ragPipeline"><rect x="68" y="1036" width="320" height="82"></rect><text class="bt" x="84" y="1056">RAG 进阶 Pipeline</text><text class="bi" x="84" y="1074">Query改写 -> Metadata过滤</text><text class="bi" x="84" y="1088">Vector/BM25 -> Rerank</text><text class="bi" x="84" y="1102">Context Pack -> 引用生成</text></g>
+        <g class="note red" data-note="toolApiFlow"><rect x="438" y="1036" width="315" height="82"></rect><text class="bt" x="454" y="1056">单工具 API 流程</text><text class="bi" x="454" y="1074">识别工具意图 -> 抽槽位</text><text class="bi" x="454" y="1088">多轮补齐 -> JSON Schema</text><text class="bi" x="454" y="1102">MCP/API 调用 -> 结果校验</text></g>
+        <g class="note red" data-note="workflowFull"><rect x="798" y="1036" width="315" height="82"></rect><text class="bt" x="814" y="1056">Workflow 全节点</text><text class="bi" x="814" y="1074">需求确认 -> 检索/查询</text><text class="bi" x="814" y="1088">计算对比 -> 风险检查</text><text class="bi" x="814" y="1102">模板生成 -> 审核发布</text></g>
+        <g class="note red" data-note="planTypical"><rect x="1180" y="1036" width="350" height="82"></rect><text class="bt" x="1196" y="1056">典型复杂意图</text><text class="bi" x="1196" y="1074">例: 学区+通勤+预算选房</text><text class="bi" x="1196" y="1088">Planner 拆任务并选择工具</text><text class="bi" x="1196" y="1102">TaskChain 观察循环后汇总</text></g>
+
+        <!-- Output nodes -->
+        <g id="n-generate" class="node output" data-id="generate"><rect x="420" y="1274" width="190" height="72" rx="12"></rect><text class="nk" x="438" y="1296">compose</text><text class="nt" x="438" y="1318">统一生成</text><text class="nm" x="438" y="1336">答案/报告/卡片</text></g>
+        <g id="n-check" class="node output" data-id="check"><rect x="690" y="1274" width="190" height="72" rx="12"></rect><text class="nk" x="708" y="1296">post-process</text><text class="nt" x="708" y="1318">后处理检查</text><text class="nm" x="708" y="1336">引用/权限/风险/格式</text></g>
+        <g id="n-ui" class="node output" data-id="ui"><rect x="940" y="1274" width="190" height="72" rx="12"></rect><text class="nk" x="958" y="1296">ui visuals</text><text class="nt" x="958" y="1318">前端表达层</text><text class="nm" x="958" y="1336">列表/表格/卡片/图</text></g>
+        <g id="n-log" class="node output" data-id="log"><rect x="1190" y="1274" width="190" height="72" rx="12"></rect><text class="nk" x="1208" y="1296">feedback</text><text class="nt" x="1208" y="1318">日志与回流</text><text class="nm" x="1208" y="1336">Bad Case/评测集</text></g>
+        <g id="n-fallback" class="node output" data-id="fallback"><rect x="68" y="1274" width="220" height="72" rx="12"></rect><text class="nk" x="86" y="1296">fallback</text><text class="nt" x="86" y="1318">追问/降级/转人工</text><text class="nm" x="86" y="1336">低置信/失败/高风险</text></g>
+
+        <!-- Term explanations -->
+        <g id="n-term-agent" class="node term" data-id="termAgent"><rect x="1420" y="386" width="190" height="72" rx="8"></rect><text class="nt" x="1436" y="406">Agent 名词</text><text class="nm" x="1436" y="424">智能体/自主体</text><text class="nm" x="1436" y="442">Plan/Act/Observe</text></g>
+        <g id="n-term-rag" class="node term" data-id="termRag"><rect x="330" y="620" width="100" height="72" rx="8"></rect><text class="nt" x="344" y="640">RAG 名词</text><text class="nm" x="344" y="658">Retrieval</text><text class="nm" x="344" y="676">检索增强</text></g>
+        <g id="n-term-skill" class="node term" data-id="termSkill"><rect x="1056" y="620" width="100" height="72" rx="8"></rect><text class="nt" x="1070" y="640">Skill 名词</text><text class="nm" x="1070" y="658">固定 SOP</text><text class="nm" x="1070" y="676">步骤+工具</text></g>
+        <g id="n-term-mcp" class="node term" data-id="termMcp"><rect x="1420" y="488" width="190" height="58" rx="8"></rect><text class="nt" x="1436" y="508">MCP 名词</text><text class="nm" x="1436" y="526">模型上下文协议</text></g>
+        <g id="n-term-cli" class="node term" data-id="termCli"><rect x="690" y="825" width="110" height="72" rx="8"></rect><text class="nt" x="704" y="845">CLI 名词</text><text class="nm" x="704" y="863">命令行接口</text><text class="nm" x="704" y="881">脚本执行入口</text></g>
+
+        <!-- Reference-red style notes embedded in original framework -->
+        <g class="note red" data-note="sourceCase"><rect x="1640" y="92" width="230" height="68"></rect><text class="bt" x="1656" y="112">来源案例</text><text class="bi" x="1656" y="130">1 课程语音  2 PDF/PPT</text><text class="bi" x="1656" y="144">3 网页/API  4 表格图片</text></g>
+        <g class="note" data-note="parseMeaning"><rect x="1895" y="92" width="220" height="68"></rect><text class="bt" x="1911" y="112">解析意义</text><text class="bi" x="1911" y="128">OCR 图片转文字</text><text class="bi" x="1911" y="142">ASR 语音转文字</text><text class="bi" x="1911" y="156">Layout 版面分析</text></g>
+        <g class="note red" data-note="chunkStrategy"><rect x="1640" y="190" width="230" height="74"></rect><text class="bt" x="1656" y="210">分块 + 元数据/标签</text><text class="bi" x="1656" y="228">分块: 标题/语义/表格/长度</text><text class="bi" x="1656" y="242">标签: 来源/页码/权限/版本</text><text class="br" x="1656" y="256">兜底: 切坏回评测</text></g>
+        <g class="note red" data-note="storeFallback"><rect x="1895" y="190" width="220" height="74"></rect><text class="bt" x="1911" y="210">入库 + 兜底策略</text><text class="bi" x="1911" y="228">关系型库: 结构化 SQL</text><text class="bi" x="1911" y="242">向量库: Chunk 向量</text><text class="br" x="1911" y="256">评测不过: 不发布</text></g>
+
+        <g class="note" data-note="routeExplain"><rect x="1640" y="374" width="230" height="70"></rect><text class="bt" x="1656" y="394">说明 + 意图体系</text><text class="bi" x="1656" y="412">知识问答 / 工具 / Workflow</text><text class="bi" x="1656" y="426">Plan / 闲聊 / 高风险拒答</text></g>
+        <g class="note red" data-note="taskType"><rect x="1895" y="374" width="220" height="70"></rect><text class="bt" x="1911" y="394">判断任务类型</text><text class="bi" x="1911" y="412">实时? 多步骤? 缺槽?</text><text class="bi" x="1911" y="426">输出 A/B/C/D 或兜底</text></g>
+        <g class="note" data-note="slotSystem"><rect x="1640" y="470" width="230" height="74"></rect><text class="bt" x="1656" y="490">槽位</text><text class="bi" x="1656" y="508">对象/时间/地点/预算</text><text class="bi" x="1656" y="522">输出格式/权限/指标口径</text></g>
+        <g class="note red" data-note="routeFallback"><rect x="1895" y="470" width="220" height="74"></rect><text class="bt" x="1911" y="490">阈值 + 路由兜底</text><text class="bi" x="1911" y="508">高: 直走; 中: 补槽确认</text><text class="bi" x="1911" y="522">低: 追问; 风险: 审批</text><text class="br" x="1911" y="536">冲突: 走更可控路径</text></g>
+
+        <g class="note red" data-note="ragBranch"><rect x="330" y="730" width="100" height="104"></rect><text class="bt" x="344" y="750">RAG分支</text><text class="bi" x="344" y="768">FAQ命中</text><text class="bi" x="344" y="782">标准RAG</text><text class="bi" x="344" y="796">多跳检索</text><text class="bi" x="344" y="810">无证据兜底</text></g>
+        <g class="note red" data-note="toolBranch"><rect x="685" y="620" width="110" height="128"></rect><text class="bt" x="699" y="640">工具分支</text><text class="bi" x="699" y="658">查房源</text><text class="bi" x="699" y="672">查行情</text><text class="bi" x="699" y="686">订单/客户</text><text class="bi" x="699" y="700">缺参追问</text><text class="bi" x="699" y="714">超时降级</text></g>
+        <g class="note red" data-note="workflowBranch"><rect x="1056" y="730" width="100" height="104"></rect><text class="bt" x="1070" y="750">工作流</text><text class="bi" x="1070" y="768">固定SOP</text><text class="bi" x="1070" y="782">状态机</text><text class="bi" x="1070" y="796">节点重试</text><text class="bi" x="1070" y="810">失败暂停</text></g>
+        <g class="note red" data-note="planBranch"><rect x="1620" y="620" width="250" height="132"></rect><text class="bt" x="1636" y="640">Plan / Agent分支</text><text class="bi" x="1636" y="658">1 复杂目标拆子任务</text><text class="bi" x="1636" y="672">2 Planner选择工具</text><text class="bi" x="1636" y="686">3 Tool→Observation循环</text><text class="bi" x="1636" y="700">4 超步数/成本停止</text><text class="bi" x="1636" y="714">5 汇总已完成内容</text></g>
+        <g class="note" data-note="toolbox"><rect x="1620" y="782" width="250" height="90"></rect><text class="bt" x="1636" y="802">工具箱</text><text class="bi" x="1636" y="820">API / SQL / 搜索 / 计算器</text><text class="bi" x="1636" y="834">MCP 提供 Tool List</text><text class="bi" x="1636" y="848">可供检索知识+结构化查询</text><text class="bi" x="1636" y="862">CLI 适合批处理 / 评测</text></g>
+        <g class="note" data-note="englishExplain"><rect x="1620" y="902" width="250" height="76"></rect><text class="bt" x="1636" y="922">英文解释</text><text class="bi" x="1636" y="940">Intent=意图; Slot=槽位</text><text class="bi" x="1636" y="954">Tool=工具; Planner=规划器</text><text class="bi" x="1636" y="968">Observation=观察结果</text></g>
+        <g class="note" data-note="expression"><rect x="1410" y="1274" width="250" height="82"></rect><text class="bt" x="1426" y="1294">表达形式 + 后处理</text><text class="bi" x="1426" y="1312">文本/表格/卡片/报告/图</text><text class="bi" x="1426" y="1326">事实/引用/权限/风险/格式</text><text class="br" x="1426" y="1342">失败: 重写/降级/转人工</text></g>
+      </svg>
+    </section>
+
+    <div class="drawer-mask" id="drawerMask"></div>
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="detailTitle" aria-hidden="true">
+      <div class="panel-head">
+        <button class="panel-close" id="panelClose" aria-label="关闭详情">×</button>
+        <div class="eyebrow" id="detailType">Diagram</div>
+        <h2 id="detailTitle">点击节点查看实现要求</h2>
+        <p id="detailSummary">顶部芯片会高亮对应路径；节点详情会展开必写、可选、技术实现和兜底判断。</p>
+      </div>
+      <div class="detail" id="detailBody">
+        <h3>图的阅读顺序</h3>
+        <ul>
+          <li>先看顶部离线知识库，确认来源案例、解析意义、分块策略和入库兜底。</li>
+          <li>再看路由前，重点是说明、意图体系、槽位、任务类型判断和置信度阈值。</li>
+          <li>最后按 Agent → A/B/C/D 看四种执行路径，统一进入表达、检查和兜底回流。</li>
+        </ul>
+      </div>
+      <div class="drawer-foot">
+        <span>点击表格箭头展开/收起子表格</span>
+        <code>Drawer · Nested Table</code>
+      </div>
+    </aside>
+  </main>
+</div>
+
+<script>
+const details = {
+  upload: {
+    type: "1 · 离线知识库",
+    title: "内容上传",
+    summary: "所有知识资产进入系统的入口，必须记录来源、版本、权限和业务归属。",
+    sections: {
+      "来源案例": ["课程录音、会议纪要、PDF、PPT、Word、网页、API、图片、Excel、业务表。"],
+      "技术实现": ["对象存储保存原文件，元数据库保存 metadata。", "上传后进入异步任务队列，避免大文件阻塞。"],
+      "兜底": ["文件过大、格式不支持、来源不明时先入待审核区。"]
+    }
+  },
+  parse: {
+    type: "1 · 离线知识库",
+    title: "文档解析",
+    summary: "把非结构化文件变成可切分、可检索、可引用的文本和结构化片段。",
+    sections: {
+      "解析意义": ["OCR：图片/扫描件转文字。", "ASR：语音转文字。", "Layout：保留标题、表格、页码、章节。"],
+      "技术实现": ["PDF/PPT 用 layout parser；图片走 OCR；音频走 ASR；表格单独存 JSON。"],
+      "兜底": ["解析缺页、乱码、表格错位时换解析器或进入人工校对。"]
+    }
+  },
+  classify: {
+    type: "1 · 离线知识库",
+    title: "知识分类",
+    summary: "区分哪些进入 RAG，哪些进入 SQL/API，哪些沉淀为规则、Skill 或工具说明。",
+    sections: {
+      "分类体系": ["课程/业务文档、FAQ、SOP、政策规则、结构化字段、工具文档、评测题、Bad Case。"],
+      "技术实现": ["规则关键词 + 文档模板 + LLM 分类器 + 人工审核。"],
+      "兜底": ["分类置信度低时进入待标注队列；冲突分类保留多个候选标签。"]
+    }
+  },
+  extract: {
+    type: "1 · 离线知识库",
+    title: "结构化抽取",
+    summary: "把实体、指标、字段、工具参数和业务规则抽出来，给 SQL/API/规则引擎使用。",
+    sections: {
+      "抽取内容": ["实体：楼盘、小区、客户、产品、课程概念。", "字段：价格、时间、指标口径、房源状态、权限等级。"],
+      "兜底": ["字段缺失标注 unknown，在线环节追问或转人工，不让模型补编。"]
+    }
+  },
+  chunk: {
+    type: "1 · 离线知识库",
+    title: "分块与标签",
+    summary: "决定 RAG 能否召回正确上下文，是知识库质量的关键节点。",
+    sections: {
+      "分块策略": ["按标题层级、段落、语义边界、字符长度、表格单独切。"],
+      "标签体系": ["来源、章节、页码、时间、业务线、权限、知识类型、版本。"],
+      "兜底": ["切太碎会丢上下文；切太长会召回不准。用 Recall@K 和引用命中率调参。"]
+    }
+  },
+  index: {
+    type: "1 · 离线知识库",
+    title: "向量与索引",
+    summary: "同时支持语义召回、关键词召回、标签过滤和原文回溯。",
+    sections: {
+      "技术实现": ["Vector DB + BM25/倒排 + Metadata Filter + 原文 Store。"],
+      "兜底": ["专有名词、编号、地址类问题只靠向量容易漏，必须混合检索。"]
+    }
+  },
+  quality: {
+    type: "1 · 离线知识库",
+    title: "离线评测",
+    summary: "上线前先证明知识库可检索、可引用、可权限控制。",
+    sections: {
+      "评估策略": ["解析完整率、Chunk 命中率、Recall@K、TopK 引用命中、权限过滤准确率。"],
+      "兜底": ["离线评测不过不发布；发布后保留版本回滚能力。"]
+    }
+  },
+  store: {
+    type: "1 · 离线知识库",
+    title: "知识库入库",
+    summary: "知识不只进一个库，而是进入多种资产中心。",
+    sections: {
+      "入库分类": ["RAG 知识库、结构化数据库、规则库、工具注册表、Skill 库、Memory 库、评测集。"],
+      "兜底": ["强实时数据不要沉淀成静态知识，改走 API。"]
+    }
+  },
+  query: {
+    type: "2 · 路由前",
+    title: "用户 Query",
+    summary: "在线入口支持多模态输入，但统一转成可理解的任务请求。",
+    sections: {
+      "输入": ["文本、语音、图片。保留原始输入和转换结果，方便回放与纠错。"],
+      "兜底": ["输入不清晰时先追问，不直接执行。"]
+    }
+  },
+  context: {
+    type: "2 · 路由前",
+    title: "上下文读取",
+    summary: "让系统知道用户是谁、能看什么、之前说过什么。",
+    sections: {
+      "读取": ["身份、角色、权限、当前会话、长期 Memory、当前任务状态。"],
+      "兜底": ["Memory 冲突或过期时降权，并让用户确认。"]
+    }
+  },
+  intent: {
+    type: "2 · 路由前",
+    title: "意图+槽位识别",
+    summary: "决定后续走 RAG、工具、Workflow、Plan 还是安全兜底。",
+    sections: {
+      "意图体系": ["知识查找、单一工具调用、多步骤 Workflow、自主规划 Plan、闲聊、拒答/高风险。"],
+      "槽位": ["时间、地点、对象、预算、指标、输出格式、权限对象。"],
+      "技术实现": ["规则命中高频意图；Embedding 匹配历史样本；LLM few-shot 分类开放表达。"]
+    }
+  },
+  gate: {
+    type: "2 · 路由前",
+    title: "置信度阈值",
+    summary: "把模型猜测变成可控的产品决策。",
+    sections: {
+      "判断任务类型": ["是否实时、是否多步骤、是否缺槽、是否高风险。"],
+      "路径": ["高置信直接路由；中置信补槽；低置信追问；高风险拒答或审批。"]
+    }
+  },
+  hub: {
+    type: "2 · 路由前",
+    title: "执行路径路由",
+    summary: "所有在线请求都在这里分到 A/B/C/D 或兜底。",
+    sections: {
+      "路径": ["A 知识查找；B 单工具调用；C Workflow；D Plan。"],
+      "兜底": ["路由冲突时优先安全和可控路径。"]
+    }
+  },
+  agentCore: {
+    type: "Agent 能力层",
+    title: "Agent 中枢",
+    summary: "Agent 是目标理解、规划、工具调用、观察反馈和终止判断的执行控制器。",
+    sections: {
+      "英文解释": ["Agent = 智能体；Plan = 规划；Act = 行动；Observe = 观察。"],
+      "限制": ["企业级场景必须限制工具清单、权限、成本、步数和风险策略。"]
+    }
+  },
+  ragEntry: {
+    type: "A · RAG",
+    title: "三层问答策略",
+    summary: "先低成本稳定回答，再进入完整 RAG，最后处理复杂多跳问题。",
+    sections: {
+      "三层": ["FAQ/缓存命中。", "标准 RAG：混合检索+重排+引用生成。", "多跳 RAG：问题分解、多轮检索、交叉验证。"],
+      "兜底": ["无召回或证据冲突时转追问、查原文或人工。"]
+    }
+  },
+  ragCache: {
+    type: "A · RAG",
+    title: "改写与分解",
+    summary: "把口语问题变成适合检索的问题，并拆出多个子问题。",
+    sections: {
+      "技术实现": ["Query Rewrite + Decomposition；对子问题分别检索再合并证据。"],
+      "兜底": ["改写后召回更差时回退原 Query。"]
+    }
+  },
+  ragHybrid: {
+    type: "A · RAG",
+    title: "混合检索+重排",
+    summary: "进阶版 RAG pipeline 的核心检索段。",
+    sections: {
+      "pipeline": ["Metadata Filter → Vector Search → BM25 → Rerank → Context Pack → Citation Map。"],
+      "兜底": ["低相关、冲突来源、引用不足时不生成确定答案。"]
+    }
+  },
+  toolEntry: {
+    type: "B · 工具调用",
+    title: "高频工具意图",
+    summary: "实时结构化数据不能只靠 RAG，要走工具。",
+    sections: {
+      "案例": ["查房源、查小区行情、查订单、查客户、查金融产品。"],
+      "兜底": ["房源状态强实时，工具失败时返回缓存必须标注更新时间。"]
+    }
+  },
+  toolSlot: {
+    type: "B · 工具调用",
+    title: "多轮槽位提取",
+    summary: "把用户口语需求补齐成 API 可执行参数。",
+    sections: {
+      "槽位": ["城市、区域、小区名、预算、户型、面积、通勤、学区、时间范围。"],
+      "兜底": ["预算/区域/对象缺失时禁止调用 API，回到追问。"]
+    }
+  },
+  toolApi: {
+    type: "B · 工具调用",
+    title: "构造 API 调用",
+    summary: "把槽位转为函数参数，调用工具完成任务。",
+    sections: {
+      "工具箱": ["API、SQL、搜索、计算器、MCP Server、CLI。"],
+      "兜底": ["参数非法让模型重写；接口超时限次重试；结果为空建议扩大范围。"]
+    }
+  },
+  workflowEntry: {
+    type: "C · Workflow",
+    title: "标准化路径入口",
+    summary: "适合步骤稳定、业务要求可控的多节点任务。",
+    sections: {
+      "案例": ["房源对比报告、投研简报、课程测验。"],
+      "兜底": ["用户信息缺失时停在补槽节点，不跳步。"]
+    }
+  },
+  workflowSteps: {
+    type: "C · Workflow",
+    title: "步骤编排执行",
+    summary: "标准 workflow 的核心是可控、可恢复、可审计。",
+    sections: {
+      "节点": ["需求确认、资料检索、实时查询、计算对比、风险检查、报告生成。"],
+      "兜底": ["关键步骤失败不能继续生成。"]
+    }
+  },
+  workflowTools: {
+    type: "C · Workflow",
+    title: "每节点技术实现",
+    summary: "Workflow 是多种能力的标准编排。",
+    sections: {
+      "技术实现": ["RAG/API/SQL/规则引擎/模板引擎组合。"],
+      "兜底": ["模板字段缺失时用占位和风险说明，不让模型补编。"]
+    }
+  },
+  planEntry: {
+    type: "D · Plan",
+    title: "复杂意图进入",
+    summary: "适合多目标、多约束、多依赖的开放任务。",
+    sections: {
+      "案例": ["预算 500 万，兼顾学区、通勤、家庭居住，帮我规划看房方案。"],
+      "兜底": ["目标过大时缩小范围；关键约束冲突时让用户排序优先级。"]
+    }
+  },
+  planner: {
+    type: "D · Plan",
+    title: "自主规划任务",
+    summary: "Planner 将复杂意图拆成 taskchain，并为每个任务选择工具。",
+    sections: {
+      "英文解释": ["Planner = 规划器；Step = 步骤；Priority = 优先级；Tool = 工具。"],
+      "兜底": ["计划不可执行时回到 Planner 重拆，或追问用户。"]
+    }
+  },
+  taskchain: {
+    type: "D · Plan",
+    title: "执行与观察循环",
+    summary: "Agent 调用工具、观察结果、判断下一步。",
+    sections: {
+      "英文解释": ["Tool = 工具；Observation = 观察结果；Evaluation = 评估。"],
+      "兜底": ["循环超限、工具失败、结果冲突时停止并汇总已完成部分。"]
+    }
+  },
+  memory: {
+    type: "Agent 能力层",
+    title: "记忆管理",
+    summary: "Memory 让系统记住用户偏好、历史任务和长期知识，但必须有时效、来源和置信度。",
+    sections: {
+      "英文解释": ["Memory = 记忆；Short-term = 当前会话；Long-term = 长期偏好。"],
+      "兜底": ["记忆冲突时让用户确认；过期记忆降权；敏感记忆默认不进入 Prompt。"]
+    }
+  },
+  memorySystem: {
+    type: "在线端 · 全局能力",
+    title: "全局 Memory 系统",
+    summary: "PDF 中强调 Memory 贯穿全节点：会话历史、长期偏好、用户上下文会影响路由、工具调用和生成。",
+    sections: {
+      "覆盖范围": ["路由前读取用户身份、权限、历史 Query 和偏好。", "执行中辅助槽位补全、工具选择和任务拆解。", "生成后只把确认过、可复用、低风险的信息写回。"],
+      "兜底": ["记忆过期、冲突或涉及隐私时不直接使用，改为追问确认或降权。"]
+    }
+  },
+  toolRegistry: {
+    type: "Agent 能力层",
+    title: "工具注册表",
+    summary: "Tool Registry 是 Agent 能调用什么、怎么调用、失败怎么处理的清单。",
+    sections: {
+      "字段": ["name、description、input_schema、output_schema、permission、timeout、retry、fallback。"],
+      "评估": ["工具选择准确率、参数完整率、调用成功率、超时率、错误恢复率。"]
+    }
+  },
+  ragIssue: { type: "兜底", title: "RAG 兜底", summary: "无召回、低相关、证据冲突时不能硬编答案。", sections: { "回流": ["改写问题、放宽过滤、查原文、追问用户或转人工。"] } },
+  toolIssue: { type: "兜底", title: "工具兜底", summary: "缺槽位或接口失败时要回补槽/重试/降级。", sections: { "回流": ["缺参数回槽位提取；接口失败按策略重试；仍失败只读缓存或转人工。"] } },
+  workflowIssue: { type: "兜底", title: "Workflow 兜底", summary: "关键步骤失败不能跳步。", sections: { "回流": ["非关键步骤可重试或跳过并标注，关键步骤失败暂停。"] } },
+  planIssue: { type: "兜底", title: "Plan 兜底", summary: "Plan 必须限制目标、步数、成本和风险。", sections: { "回流": ["缩小目标、拆子任务、让用户选择优先级、停止并总结。"] } },
+  fallback: { type: "兜底", title: "追问/降级/转人工", summary: "兜底不是失败提示，而是可继续推进的替代路径。", sections: { "策略": ["追问补槽、重试、换路径、部分回答、拒答、人工介入。"] } },
+  generate: { type: "7 · 生成", title: "统一生成", summary: "整合证据、工具结果、Workflow 输出和 Agent 结果。", sections: { "表达形式": ["文本、表格、卡片、报告、图。"] } },
+  check: { type: "7 · 后处理", title: "后处理检查", summary: "过事实、引用、权限、风险、格式五道关。", sections: { "兜底": ["检查不通过回到生成重写；仍不通过则降级或转人工。"] } },
+  ui: { type: "7 · 表达", title: "前端表达层", summary: "不同任务要用不同 UI 承载。", sections: { "表达形式": ["列表、表格、卡片、对比视图、引用展开、下一步按钮。"] } },
+  log: { type: "7 · 回流", title: "日志与回流", summary: "把线上失败变成离线优化资产。", sections: { "记录": ["Query、意图、槽位、路由、检索、工具参数、答案、用户反馈、失败原因。"] } },
+  taskchainSide: { type: "TaskChain", title: "TaskChain 旁路展开", summary: "把复杂计划拆成看得懂的子任务链。", sections: { "步骤": ["查候选、学区评估、通勤评估、价格风险、看房计划。"] } },
+  termAgent: { type: "名词解释", title: "Agent", summary: "智能体/自主体，围绕目标持续决策和行动。", sections: { "英文中文": ["Plan = 规划；Act = 行动；Observe = 观察；Evaluate = 评估。"] } },
+  termRag: { type: "名词解释", title: "RAG", summary: "Retrieval-Augmented Generation，检索增强生成。", sections: { "英文中文": ["Retrieval = 检索；Augmented = 增强；Generation = 生成。"] } },
+  termSkill: { type: "名词解释", title: "Skill / Workflow", summary: "Skill 是可复用技能包，Workflow 是稳定步骤编排。", sections: { "英文中文": ["Skill = 技能；Workflow = 工作流；SOP = 标准作业流程。"] } },
+  termMcp: { type: "名词解释", title: "MCP", summary: "Model Context Protocol，模型上下文协议。", sections: { "英文中文": ["Client = 客户端；Server = 服务端；Tool List = 工具清单。"] } },
+  termCli: { type: "名词解释", title: "CLI", summary: "Command Line Interface，命令行接口。", sections: { "项目使用": ["批处理、部署、数据导入、评测脚本、自动化测试。"] } }
+};
+
+const flows = {
+  all: { nodes: [], edges: [] },
+  offline: {
+    nodes: ["upload","parse","classify","extract","chunk","index","quality","store"],
+    edges: ["e-upload-parse","e-parse-classify","e-classify-extract","e-extract-chunk","e-chunk-index","e-index-quality","e-quality-store","e-store-query"],
+    notes: ["sourceCase","parseMeaning","chunkStrategy","storeFallback"],
+    judges: ["sourceCheck","parseCheck","classCheck","evalCheck"]
+  },
+  route: {
+    nodes: ["memorySystem","query","context","intent","gate","hub","agentCore","fallback"],
+    edges: ["e-store-query","e-query-context","e-context-intent","e-intent-gate","e-gate-hub","e-hub-agent","e-gate-clarify"],
+    notes: ["routeExplain","taskType","slotSystem","routeFallback"],
+    judges: ["cacheCheck","confidenceCheck"]
+  },
+  agent: {
+    nodes: ["memorySystem","query","context","intent","gate","hub","agentCore","memory","toolRegistry","ragEntry","toolEntry","workflowEntry","planEntry","termAgent","termMcp","termSkill"],
+    edges: ["e-query-context","e-context-intent","e-intent-gate","e-gate-hub","e-hub-agent","e-hub-rag","e-hub-tool","e-hub-workflow","e-hub-plan","e-agent-memory","e-agent-toolregistry","e-agent-term","e-mcp-term","e-skill-term"],
+    notes: ["routeExplain","taskType","slotSystem","routeFallback","ragBranch","toolBranch","workflowBranch","planBranch","toolbox","englishExplain"],
+    judges: ["cacheCheck","confidenceCheck","ragRouteCheck","toolRouteCheck","workflowRouteCheck","planRouteCheck"]
+  },
+  rag: {
+    nodes: ["memorySystem","query","context","intent","gate","hub","agentCore","ragEntry","ragCache","ragHybrid","ragIssue","generate","check","ui","log","fallback","termRag"],
+    edges: ["e-query-context","e-context-intent","e-intent-gate","e-gate-hub","e-hub-agent","e-hub-rag","e-rag-cache","e-rag-rewrite","e-rag-hybrid","e-rag-issue","e-rag-term","e-generate-check","e-check-ui","e-ui-log","e-check-fallback"],
+    notes: ["ragBranch","ragPipeline","expression"],
+    judges: ["ragRouteCheck","outputCheck"]
+  },
+  tool: {
+    nodes: ["memorySystem","query","context","intent","gate","hub","agentCore","toolEntry","toolSlot","toolApi","toolIssue","toolRegistry","generate","check","ui","log","fallback","termMcp","termCli"],
+    edges: ["e-query-context","e-context-intent","e-intent-gate","e-gate-hub","e-hub-agent","e-hub-tool","e-tool-slot","e-tool-api","e-tool-result","e-tool-issue","e-agent-toolregistry","e-mcp-term","e-cli-term","e-generate-check","e-check-ui","e-ui-log","e-check-fallback"],
+    notes: ["slotSystem","toolBranch","toolApiFlow","toolbox","englishExplain","expression"],
+    judges: ["toolRouteCheck","outputCheck"]
+  },
+  workflow: {
+    nodes: ["memorySystem","query","context","intent","gate","hub","agentCore","workflowEntry","workflowSteps","workflowTools","workflowIssue","generate","check","ui","log","fallback","termSkill"],
+    edges: ["e-query-context","e-context-intent","e-intent-gate","e-gate-hub","e-hub-agent","e-hub-workflow","e-workflow-steps","e-workflow-tools","e-workflow-output","e-workflow-issue","e-skill-term","e-generate-check","e-check-ui","e-ui-log","e-check-fallback"],
+    notes: ["workflowBranch","workflowFull","toolbox","expression"],
+    judges: ["workflowRouteCheck","outputCheck"]
+  },
+  plan: {
+    nodes: ["memorySystem","query","context","intent","gate","hub","agentCore","memory","toolRegistry","planEntry","planner","taskchain","taskchainSide","planIssue","generate","check","ui","log","fallback","termAgent"],
+    edges: ["e-query-context","e-context-intent","e-intent-gate","e-gate-hub","e-hub-agent","e-hub-plan","e-agent-memory","e-agent-toolregistry","e-plan-planner","e-plan-taskchain","e-plan-exec","e-plan-issue","e-taskchain-side","e-agent-term","e-generate-check","e-check-ui","e-ui-log","e-check-fallback"],
+    notes: ["slotSystem","planBranch","planTypical","toolbox","englishExplain","expression"],
+    judges: ["planRouteCheck","outputCheck"]
+  },
+  fallback: {
+    nodes: ["gate","fallback","ragIssue","toolIssue","workflowIssue","planIssue","generate","check","ui","log","store"],
+    edges: ["e-gate-clarify","e-rag-issue","e-tool-issue","e-workflow-issue","e-plan-issue","e-check-fallback","e-ui-log","e-log-offline"],
+    notes: ["routeFallback","ragBranch","ragPipeline","toolBranch","toolApiFlow","workflowBranch","workflowFull","planBranch","planTypical","expression"],
+    judges: ["confidenceCheck","outputCheck"]
+  }
+};
+
+const stage = document.getElementById("stage");
+const detailType = document.getElementById("detailType");
+const detailTitle = document.getElementById("detailTitle");
+const detailSummary = document.getElementById("detailSummary");
+const detailBody = document.getElementById("detailBody");
+const drawer = document.querySelector(".drawer");
+const drawerMask = document.getElementById("drawerMask");
+
+function escapeHtml(value) {
+  return String(value)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;")
+    .replaceAll("'", "&#039;");
+}
+
+function decisionFor(id, item) {
+  const direct = {
+    upload: ["格式、权限、大小、来源是否可信", "通过进入文档解析；失败进入待审核/压缩/换格式", "上传异常会影响后续全链路可信度"],
+    parse: ["OCR/ASR/Layout 是否完整，表格和页码是否保留", "通过进入知识分类；失败换解析器或人工校对", "解析错会导致 Chunk 和引用全部偏移"],
+    classify: ["能否明确分到 FAQ/SOP/规则/结构化/工具文档", "高置信直接分类；低置信进入待标注", "分类错会让线上路由走错能力"],
+    extract: ["实体、字段、指标、工具参数是否齐全", "齐全进入分块/索引；缺失标 unknown", "缺字段时不能让模型补编"],
+    chunk: ["Chunk 是否保留上下文，标签是否可过滤", "通过进入索引；切坏回评测调整", "切太碎丢语义，切太长召回不准"],
+    index: ["Embedding、BM25、Metadata Filter 是否可召回", "通过进入离线评测；低召回调索引策略", "专有名词要混合检索"],
+    quality: ["Recall@K、引用命中、权限过滤是否达标", "达标发布在线；不达标不发布", "评测不过上线会放大幻觉风险"],
+    store: ["知识进入 Vector/SQL/Rules/Tool/Skill 哪个库", "按类型入库并保留版本；实时数据改走 API", "错误入库会导致线上答案过期"],
+    query: ["输入是否清楚、是否多模态、是否缺关键上下文", "清楚进入上下文读取；不清楚先追问", "入口不清晰时直接执行最容易跑偏"],
+    context: ["身份、权限、Memory、会话状态是否可用", "可用进入意图识别；冲突则降权或确认", "权限和记忆错误会造成越权或误答"],
+    intent: ["意图类别、槽位完整度、风险类型是否明确", "明确进入置信度判断；不明确补槽", "意图错会让任务走错路径"],
+    gate: ["高/中/低置信度与高风险判断", "高直走；中补槽；低追问；高风险审批/拒答", "这是路由前最关键的产品闸门"],
+    hub: ["任务适合 A/RAG、B/工具、C/Workflow 还是 D/Plan", "分到对应执行路径；冲突走更可控路径", "优先安全、可解释、可回滚"],
+    agentCore: ["是否需要规划、工具、观察、终止判断", "需要则进入 Agent 中枢；简单任务走更短路径", "Agent 必须限制步数、成本和权限"],
+    ragEntry: ["FAQ 是否命中，是否需要标准 RAG 或多跳 RAG", "命中直接答；否则检索增强；复杂问题拆解", "先低成本稳定，再进入复杂能力"],
+    ragCache: ["改写是否提升召回，子问题是否覆盖原问题", "提升则继续检索；变差回退原 Query", "改写不能改变用户真实意图"],
+    ragHybrid: ["召回相关度、来源冲突、引用是否足够", "证据足够生成；不足进入 RAG 兜底", "无证据不能确定性回答"],
+    toolEntry: ["是否是实时/结构化/可由单工具完成", "是则进入槽位提取；否则回路由", "实时数据优先工具，不优先静态知识"],
+    toolSlot: ["预算、区域、时间、对象等必填槽位是否齐全", "齐全构造 API；缺失多轮追问", "缺参数调用会产生错误结果"],
+    toolApi: ["JSON Schema 参数是否合法，接口是否稳定返回", "成功进入统一生成；失败重试/降级/只读", "工具调用必须可审计"],
+    workflowEntry: ["是否有固定 SOP，是否适合标准多步骤", "适合进入步骤编排；不适合回 Plan", "标准流程不能跳关键节点"],
+    workflowSteps: ["每一步是否完成，状态是否可恢复", "完成进入下一步；失败重试/暂停", "流程可控性来自状态机"],
+    workflowTools: ["节点需要 RAG/API/SQL/模板哪种实现", "节点完成进入统一生成；缺字段回补槽", "每节点都要有输入输出契约"],
+    planEntry: ["目标是否复杂、约束是否冲突、范围是否过大", "可规划进入 Planner；过大先缩小目标", "开放任务必须先收敛边界"],
+    planner: ["计划是否可执行，依赖、优先级、工具是否明确", "可执行进入 TaskChain；不可执行重拆/追问", "Planner 负责把大问题拆小"],
+    taskchain: ["Observation 是否满足目标，循环是否超限", "满足则汇总；冲突/超限停止并总结", "Agent 循环必须可终止"],
+    memorySystem: ["记忆是否可信、过期、冲突或涉及隐私", "可信可用；冲突确认；敏感默认不用", "Memory 贯穿全节点但不能盲信"],
+    memory: ["短期/长期记忆是否有来源和时效", "可用则辅助补槽；过期降权", "错误记忆会污染后续决策"],
+    toolRegistry: ["工具是否在清单内，权限/超时/重试是否配置", "合规则可调用；不合规则禁用", "工具注册表是 Agent 的安全边界"],
+    generate: ["证据、工具结果、流程输出是否足够生成", "足够统一生成；不足回补证据或追问", "生成不是凭空写，是整合上游结果"],
+    check: ["事实、引用、权限、风险、格式是否通过", "通过给 UI；失败重写/降级/转人工", "后处理是上线质量闸门"],
+    ui: ["任务适合文本、表格、卡片、报告还是图", "选择 UI 模板并下发结构化参数", "表达形式影响用户是否看得懂"],
+    log: ["是否产生 Bad Case、失败原因、用户反馈", "记录并回流离线评测/知识库优化", "线上问题要沉淀成优化资产"]
+  };
+  if (direct[id]) return direct[id];
+  if (id.endsWith("Issue") || id === "fallback") return ["失败类型是否可恢复", "可恢复则追问/重试/换路径；不可恢复转人工", "兜底是为了继续推进而不是简单报错"];
+  if (item.type.includes("名词解释")) return ["这是概念解释节点，无业务闸门", "用于理解英文名词和项目角色", "名词清楚后才能正确画流程"];
+  return ["根据本节点输入完整性、风险和输出质量判断", "通过进入下一节点；失败进入补槽/兜底/人工", "默认遵循安全、可控、可解释原则"];
+}
+
+function rowIntent(sectionName) {
+  if (/兜底|回流|失败|策略/.test(sectionName)) return "兜底策略";
+  if (/技术|pipeline|工具箱|实现|节点|字段/.test(sectionName)) return "技术实现";
+  if (/槽位|输入|来源|案例|分类|标签|抽取|读取|路径/.test(sectionName)) return "业务内容";
+  if (/英文|名词/.test(sectionName)) return "英文解释";
+  return "内容";
+}
+
+function childTable(rows) {
+  return `<table class="child-table"><tbody>${rows.map(([k, v]) => {
+    const values = Array.isArray(v) ? v : [v];
+    return `<tr><th>${escapeHtml(k)}</th><td><ul class="child-list">${values.map(item => `<li>${escapeHtml(item)}</li>`).join("")}</ul></td></tr>`;
+  }).join("")}</tbody></table>`;
+}
+
+function buildDetailRows(id, item) {
+  const [judge, next, why] = decisionFor(id, item);
+  const rows = [
+    {
+      label: "节点总览",
+      kind: "node",
+      content: item.summary,
+      next: "先看判断，再看子表格里的业务内容和实现细节。",
+      child: [["类型", item.type], ["节点", item.title], ["说明", item.summary]]
+    },
+    {
+      label: "判断与路由",
+      kind: "decision",
+      content: judge,
+      next,
+      child: [["判断依据", judge], ["下一步", next], ["为什么这样判断", why]]
+    }
+  ];
+  Object.entries(item.sections || {}).forEach(([sectionName, list]) => {
+    const values = Array.isArray(list) ? list : [list];
+    const preview = values[0] || "查看子表格";
+    rows.push({
+      label: sectionName,
+      kind: rowIntent(sectionName),
+      content: preview,
+      next: /兜底|回流|失败/.test(sectionName) ? "触发后进入兜底/回流路径。" : "作为本节点输入、执行或输出依据。",
+      child: values.map((value, index) => [`条目 ${index + 1}`, value])
+    });
+  });
+  return rows;
+}
+
+function renderDetailTable(id, item) {
+  const rows = buildDetailRows(id, item);
+  return `
+    <div class="detail-table-wrap">
+      <table class="detail-table">
+        <thead>
+          <tr><th>节点字段</th><th>判断 / 内容</th><th>下一步 / 兜底</th></tr>
+        </thead>
+        <tbody>
+          ${rows.map((row, index) => `
+            <tr class="parent-row" data-row="${index}">
+              <td><span class="parent-label"><button class="expand-btn" type="button" aria-label="展开子表格">⌄</button>${escapeHtml(row.label)}</span><br><span class="row-kind">${escapeHtml(row.kind)}</span></td>
+              <td>${escapeHtml(row.content)}</td>
+              <td class="mini-muted">${escapeHtml(row.next)}</td>
+            </tr>
+            <tr class="child-row" data-child="${index}">
+              <td class="child-cell" colspan="3">${childTable(row.child)}</td>
+            </tr>
+          `).join("")}
+        </tbody>
+      </table>
+    </div>`;
+}
+
+function setFlow(name) {
+  document.querySelectorAll(".chip").forEach(btn => btn.classList.toggle("on", btn.dataset.flow === name));
+  document.querySelectorAll(".node,.edge,.elabel,.note,.judge-tag").forEach(el => el.classList.remove("lit"));
+  stage.classList.toggle("flowing", name !== "all");
+  if (name === "all") return;
+  const flow = flows[name];
+  flow.nodes.forEach(id => document.querySelector(`.node[data-id="${id}"]`)?.classList.add("lit"));
+  flow.edges.forEach(id => {
+    document.getElementById(id)?.classList.add("lit");
+    document.querySelectorAll(`[data-e="${id}"]`).forEach(label => label.classList.add("lit"));
+  });
+  flow.notes?.forEach(id => document.querySelector(`[data-note="${id}"]`)?.classList.add("lit"));
+  flow.judges?.forEach(id => document.querySelector(`[data-judge="${id}"]`)?.classList.add("lit"));
+}
+
+function renderDetail(id) {
+  const item = details[id];
+  if (!item) return;
+  drawer.classList.add("open");
+  drawerMask.classList.add("open");
+  drawer.setAttribute("aria-hidden", "false");
+  document.querySelectorAll(".node").forEach(n => n.classList.toggle("sel", n.dataset.id === id));
+  detailType.textContent = item.type;
+  detailTitle.textContent = item.title;
+  detailSummary.textContent = item.summary;
+  detailBody.innerHTML = renderDetailTable(id, item);
+}
+
+function hideDetail() {
+  drawer.classList.remove("open");
+  drawerMask.classList.remove("open");
+  drawer.setAttribute("aria-hidden", "true");
+  document.querySelectorAll(".node.sel").forEach(n => n.classList.remove("sel"));
+}
+
+document.getElementById("chips").addEventListener("click", event => {
+  const btn = event.target.closest(".chip");
+  if (!btn) return;
+  setFlow(btn.dataset.flow);
+});
+
+document.querySelectorAll(".node").forEach(node => {
+  node.addEventListener("click", event => {
+    event.stopPropagation();
+    renderDetail(node.dataset.id);
+  });
+});
+
+stage.addEventListener("click", event => {
+  if (event.target.closest?.(".node")) return;
+  hideDetail();
+});
+
+detailBody.addEventListener("click", event => {
+  const btn = event.target.closest(".expand-btn");
+  if (!btn) return;
+  const row = btn.closest(".parent-row");
+  const index = row?.dataset.row;
+  const child = detailBody.querySelector(`.child-row[data-child="${index}"]`);
+  const collapsed = row.classList.toggle("collapsed");
+  if (child) child.hidden = collapsed;
+});
+
+drawerMask.addEventListener("click", hideDetail);
+document.getElementById("panelClose").addEventListener("click", hideDetail);
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape") hideDetail();
+});
+document.getElementById("themeToggle").addEventListener("click", () => {
+  const dark = !document.documentElement.classList.contains("dark");
+  document.documentElement.classList.toggle("dark", dark);
+  localStorage.setItem("ai-arch-theme", dark ? "dark" : "light");
+});
+</script>
+</body>
+</html>
